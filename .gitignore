@@ -1,0 +1,9 @@
+**/__pycache__/
+__pycache__
+# Exclude all data and results files
+*.csv
+*.xlsx
+*.xlsm
+
+# Exclude temporary Microsoft Office lock files
+~$*
