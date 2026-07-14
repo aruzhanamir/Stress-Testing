@@ -4,8 +4,7 @@
 
 ```
 stress-testing-ver-1/
-├── stress_test_engine.py          # Core engine (main class)
-├── stress_test_cli.py              # Command-line interface
+├── excel_replica_engine.py         # Core engine (main class)
 ├── requirements.txt                # Python dependencies
 ├── pyinstaller_config.spec         # PyInstaller configuration
 ├── build_executable.bat            # Windows build script
@@ -15,10 +14,14 @@ stress-testing-ver-1/
 │   ├── launch.json                 # Debugging configuration
 │   └── extensions.json             # Recommended extensions
 ├── data/
-│   └── insurance_data.xlsx         # Input data (your Excel file)
+│   └── Модель макростресс-тестирования 01.01.2026.xlsm         # Input data (your Excel file)
 ├── results/
-│   └── stress_test_results.csv     # Output results (auto-generated)
-└── README.md                       # Project documentation
+│   └── риск_профиль.csv             # Output results (auto-generated)
+|   └──`fresh_simulation.csv`        # Результаты свежего прогона на 10 000 итераций 
+|   └──`VALIDATION_NOTES.md`         # Методология и результаты валидации — «паспорт модели»
+|   └── validation_report.csv        # Сверка Python с Excel по всем 27 моделям и всем этапам расчёта
+└── README.md                        # Project documentation
+
 ```
 
 ## Step 1: Install VS Code Extensions

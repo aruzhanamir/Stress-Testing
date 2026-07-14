@@ -1,284 +1,247 @@
-# Insurance Risk Stress-Testing Engine
+# Автоматизация макростресс-тестирования страхового сектора
 
-A modern Python implementation of a stochastic macro stress-testing model for calculating Probability of Default (PD) in insurance entities. Built for institutional-grade reproducibility and end-user distribution.
-
-## Quick Start
-
-### Option 1: Run Directly (Python Required)
-
-```bash
-pip install -r requirements.txt
-
-python stress_test_cli.py \
-  --excel data/insurance_data.xlsx \
-  --baseline-нмп 1.5 \
-  --baseline-нвла 0.8 \
-  --iterations 1000 \
-  --output results/stress_test_results.csv
-```
-
-### Option 2: Standalone Executable (No Python Required)
-
-#### Windows
-```bash
-build_executable.bat
-dist\InsuranceStressTest.exe --excel data.xlsx --baseline-нмп 1.5 --baseline-нвла 0.8
-```
-
-#### macOS/Linux
-```bash
-chmod +x build_executable.sh
-./build_executable.sh
-./dist/InsuranceStressTest --excel data.xlsx --baseline-нмп 1.5 --baseline-нвла 0.8
-```
-
-## What It Does
-
-Simulates 1,000 Monte Carlo iterations of market stress scenarios to calculate the **Probability of Default** for an insurance entity based on two solvency metrics:
-
-- **НМП** (Solvency Margin Ratio) - Regulatory capital buffer
-- **НВЛА** (High-Liquidity Asset Ratio) - Short-term liquidity position
-
-Default occurs when either metric falls below regulatory minimum (< 1.0).
-
-## Architecture
-
-```
-Historical Data (Excel)
-    ↓
-Correlation Matrix Calculation + NearPD Fix
-    ↓
-Cholesky Decomposition
-    ↓
-Monte Carlo Simulation (1,000 iterations)
-    ↓
-Shock Application to Baseline Financials
-    ↓
-Default Condition Evaluation
-    ↓
-PD = Defaults / 1,000 × 100%
-```
-
-## Key Features
-
-✓ **Fully Vectorized** — No Python loops, NumPy/SciPy optimized
-✓ **Numerically Stable** — NearPD correction for ill-conditioned matrices
-✓ **Reproducible** — Fixed random seed ensures identical results
-✓ **Distributable** — PyInstaller packages everything into single .exe
-✓ **Modular** — Easy to customize shock models and default logic
-✓ **Well-Documented** — Technical specs, code comments, CLI help
-
-## Files
-
-| File | Purpose |
-|------|---------|
-| `stress_test_engine.py` | Core engine class (main logic) |
-| `stress_test_cli.py` | Command-line interface |
-| `requirements.txt` | Python dependencies |
-| `pyinstaller_config.spec` | PyInstaller configuration |
-| `build_executable.bat` | Windows build script |
-| `build_executable.sh` | macOS/Linux build script |
-| `VS_CODE_SETUP.md` | VS Code project setup guide |
-| `TECHNICAL_DOCUMENTATION.md` | Detailed technical architecture |
-| `README.md` | This file |
-
-## Setup (Development)
-
-See [VS_CODE_SETUP.md](VS_CODE_SETUP.md) for detailed instructions.
-
-**Quick Setup**:
-```bash
-python3 -m venv venv
-source venv/bin/activate  # macOS/Linux
-# or: venv\Scripts\activate.bat  # Windows
-
-pip install -r requirements.txt
-```
-
-## Usage Examples
-
-### Basic Run
-```bash
-python stress_test_cli.py --excel data.xlsx
-```
-
-### Custom Parameters
-```bash
-python stress_test_cli.py \
-  --excel data.xlsx \
-  --sheet 'Данные' \
-  --baseline-нмп 1.8 \
-  --baseline-нвла 0.9 \
-  --iterations 5000 \
-  --seed 123 \
-  --output results.csv
-```
-
-### Python API
-```python
-from stress_test_engine import StressTestEngine
-
-engine = StressTestEngine('data.xlsx', num_iterations=1000)
-
-results = engine.run_full_pipeline(
-    baseline_financials={'НМП': 1.5, 'НВЛА': 0.8},
-    shock_weights={0: 0.3, 1: 0.25, 2: 0.25, 3: 0.2}
-)
-
-print(f"Probability of Default: {results['PD']:.2f}%")
-```
-
-## Input Data Requirements
-
-**Excel File**: `insurance_data.xlsx`
-**Sheet Name**: 'Данные' (Data)
-
-**Minimum Columns** (numeric):
-- Inflation
-- FX (Exchange Rate)
-- Oil
-- Premiums
-- Payouts
-
-**Minimum Rows**: 30 observations (more is better for correlation stability)
-
-## Output
-
-Results CSV with columns:
-- `iteration`: Simulation iteration number
-- `НМП`: Shocked solvency margin ratio
-- `НВЛА`: Shocked liquidity asset ratio
-- `default`: 1 if entity defaulted, 0 otherwise
-
-## Building Executable
-
-### Windows
-Double-click `build_executable.bat` or run:
-```cmd
-build_executable.bat
-```
-Output: `dist\InsuranceStressTest.exe`
-
-### macOS/Linux
-```bash
-chmod +x build_executable.sh
-./build_executable.sh
-```
-Output: `dist/InsuranceStressTest`
-
-## Performance
-
-| Iterations | Time | Memory |
-|-----------|------|--------|
-| 1,000 | ~2s | ~50 MB |
-| 10,000 | ~15s | ~150 MB |
-| 100,000 | ~2 min | ~500 MB |
-
-## Customization
-
-### Shock Model
-Edit `stress_test_engine.py`, method `apply_shocks_to_baseline()`:
-```python
-# Adjust multipliers or use additive/exponential models
-adjusted_нмп = baseline_нмп * (1 + 0.5 * weighted_shocks)
-```
-
-### Default Logic
-Edit `stress_test_engine.py`, method `evaluate_default_condition()`:
-```python
-# Change condition threshold from < 1.0 to < 0.8, etc.
-condition1 = (0 < нмп) & (нмп < 1.0)
-```
-
-### Shock Weights
-CLI parameter or edit baseline in `stress_test_cli.py`:
-```bash
---shock-weights 0.4,0.3,0.2,0.1
-```
-
-## Libraries
-
-- **NumPy** (1.26.4) — Array operations, matrix algebra
-- **SciPy** (1.13.0) — Cholesky decomposition, statistics
-- **Pandas** (2.2.0) — Excel I/O, data transformation
-- **PyInstaller** (6.1.0) — Executable packaging
-
-## Reproducibility
-
-✓ Fixed random seed ensures identical results across runs
-✓ Fully deterministic linear algebra
-✓ Same output on Windows/macOS/Linux with same input
-
-**Example**:
-```python
-engine1 = StressTestEngine('data.xlsx', random_seed=42)
-results1 = engine1.run_full_pipeline(...)
-
-engine2 = StressTestEngine('data.xlsx', random_seed=42)
-results2 = engine2.run_full_pipeline(...)
-
-assert results1['PD'] == results2['PD']  # ✓ Guaranteed
-```
-
-## Documentation
-
-- **Technical Details**: See [TECHNICAL_DOCUMENTATION.md](TECHNICAL_DOCUMENTATION.md)
-- **VS Code Setup**: See [VS_CODE_SETUP.md](VS_CODE_SETUP.md)
-- **CLI Help**: `python stress_test_cli.py --help`
-
-## Troubleshooting
-
-### Excel file not found
-Place your Excel file in the `data/` directory:
-```bash
-python stress_test_cli.py --excel data/insurance_data.xlsx
-```
-
-### "ModuleNotFoundError: No module named 'scipy'"
-Install dependencies:
-```bash
-pip install -r requirements.txt
-```
-
-### Build fails: "pyinstaller command not found"
-Install PyInstaller:
-```bash
-pip install pyinstaller==6.1.0
-```
-
-### Results differ between runs
-Ensure you're using the same random seed:
-```bash
---seed 42
-```
-
-## Technical Stack
-
-- **Python 3.10+**
-- **NumPy** — Vectorized array operations
-- **SciPy** — Scientific computing (Cholesky, stats)
-- **Pandas** — Data I/O and manipulation
-- **PyInstaller** — Standalone executable creation
-
-## Version
-
-**1.0** (2026-06-12)
-
-## License
-
-[Specify your license here - MIT, Proprietary, etc.]
-
-## Contact
-
-For questions or customizations, contact the quantitative risk team.
+Инструкция для сотрудников отдела. Написана в расчёте на аналитика / риск-менеджера,
+который **не работал с Python и автоматизацией** — все шаги расписаны с нуля.
 
 ---
 
-**Next Steps**:
-1. Place your Excel file in the `data/` directory
-2. Adjust baseline values for your entity
-3. Run `python stress_test_cli.py --excel data/your_file.xlsx`
-4. Review results in `stress_test_results.csv`
-5. Build executable: `build_executable.bat` (Windows) or `build_executable.sh` (Unix)
-6. Distribute to colleagues — no Python installation required!
-# Stress-testing-1ver
+## 1. О чём этот проект
+
+Ежеквартальное стресс-тестирование страховых компаний (15 КОС и 10 КСЖ) ведётся в
+Excel-книге «Модель макростресс-тестирования 01.01.2026.xlsm»: VBA-макрос генерирует
+по 1000 сценариев на компанию и считает «Вероятность возникновения риска». Процесс
+ручной: макрос перезапускается по каждой компании, результаты вставляются значениями,
+пересчёт квартала занимает часы.
+
+Этот проект **автоматизирует риск-профилирование**: программа на Python читает ту же
+Excel-книгу и **одной командой за минуту** строит полный риск-профиль сектора —
+по каждой компании: вероятность возникновения риска (Stochastic PD и итоговая,
+с учётом кредитного рейтинга), ожидаемый убыток, и по каждому сектору —
+достаточность резерва гарантирования. Результат сохраняется в готовую таблицу
+`риск_профиль.csv`.
+
+Ключевое: методология **не менялась**. Точность репликации доказана — все 27 моделей
+(25 компаний + 2 свода) дают те же вероятности, что и Excel, с расхождением меньше
+10⁻¹³ процентного пункта (уровень погрешности компьютерной арифметики, т.е. формулы
+математически тождественны). Проверить это можно в любой момент одной командой
+(см. раздел 5, вариант Б).
+
+---
+
+## 2. Как устроена модель (кратко, для риск-менеджера)
+
+Для каждой компании выполняются 7 шагов:
+
+1. **История.** Берутся 21 квартал (2021–2026) по 8 переменным: ВВП, инфляция,
+   индекс KASE, страховые премии, активы, резервы, НМП, НВЛА. Первые шесть —
+   в виде цепных темпов роста; НМП и НВЛА — в уровнях, потому что регуляторный
+   порог (= 1) задан именно на уровне показателя.
+2. **Корреляции.** По истории считается корреляционная матрица 8×8 — в кризис
+   переменные движутся вместе, и без учёта этого совместный риск занижается.
+3. **Разложение Холецкого.** Технический приём, который позволяет генерировать
+   случайные шоки с той же структурой взаимосвязей, что и в реальной истории.
+4. **Монте-Карло.** Генерируется 1000 случайных сценариев — «альтернативных
+   будущих» — согласованных по всем 8 переменным и откалиброванных под
+   историческую волатильность.
+5. **Классификация.** В каждом сценарии смотрим смоделированные НМП и НВЛА:
+   - *пессимистичный* (вес 1): НМП или НВЛА опустился ниже 1 — нарушение норматива;
+   - *граничный* (вес 0.2–1.0): показатели выше 1, но близко к нему — чем ближе, тем выше вес;
+   - *реалистичный* (вес 0): уверенный запас (≥ 1.10).
+6. **Stochastic PD** = (сумма пессимистичных + сумма граничных) / 1000.
+7. **Итоговая вероятность** = среднее Stochastic PD и вероятности дефолта по
+   кредитному рейтингу (Fitch / S&P / A.M.Best); у компаний без рейтинга — чистый
+   Stochastic PD. Итоговая вероятность × резерв гарантированных классов =
+   ожидаемый убыток; сумма по рынку сравнивается с резервом гарантирования.
+
+Подробный разбор с примером (Halyk Life: 1000 сценариев → 7 песс. + 4.4 гранич. →
+1.14% → усреднение с рейтингом → 0.61%) — в презентации
+«Автоматизация_стресс-тестирования.pptx» и в файле VALIDATION_NOTES.md.
+
+---
+
+## 3. Состав папки
+├── excel_replica_engine.py         # Core engine (main class)
+├── requirements.txt                # Python dependencies
+├── pyinstaller_config.spec         # PyInstaller configuration
+├── build_executable.bat            # Windows build script
+├── build_executable.sh             # macOS/Linux build script
+├── .vscode/
+│   ├── settings.json               # VS Code workspace settings
+│   ├── launch.json                 # Debugging configuration
+│   └── extensions.json             # Recommended extensions
+├── data/
+│   └── Модель макростресс-тестирования 01.01.2026.xlsm         # Input data (your Excel file)
+├── results/
+│   └── риск_профиль.csv             # Output results (auto-generated)
+|   └──`fresh_simulation.csv`        # Результаты свежего прогона на 10 000 итераций 
+|   └──`VALIDATION_NOTES.md`         # Методология и результаты валидации — «паспорт модели»
+|   └── validation_report.csv        # Сверка Python с Excel по всем 27 моделям и всем этапам расчёта
+└── README.md                        # Project documentation
+
+Если вам нужны **только цифры** — откройте `риск_профиль.csv` в Excel,
+запускать ничего не требуется.
+
+---
+
+## 4. Установка (делается один раз, ~10 минут)
+
+Python — это бесплатный язык программирования; программа `excel_replica_engine.py`
+написана на нём. Чтобы её запускать, нужно установить Python и четыре библиотеки
+(готовые расширения для работы с таблицами и статистикой).
+
+**Шаг 1. Установить Python.**
+1. Откройте сайт https://www.python.org/downloads/ и нажмите «Download Python 3.x».
+2. Запустите скачанный установщик. **Обязательно поставьте галочку
+   «Add Python to PATH»** внизу первого экрана — иначе компьютер не будет
+   находить Python. Дальше — «Install Now».
+
+**Шаг 2. Открыть командную строку.**
+Командная строка — это окно, в которое команды вводятся текстом.
+Нажмите `Win + R`, наберите `cmd`, нажмите Enter.
+
+**Шаг 3. Перейти в папку проекта.**
+В командной строке наберите `cd`, пробел, и перетащите папку проекта мышкой прямо
+в чёрное окно (путь подставится сам). Нажмите Enter. Пример:
+
+```
+cd "C:\Стохастика"
+```
+
+**Шаг 4. Установить библиотеки** (одна команда, интернет обязателен):
+
+```
+py -m pip install -r requirements.txt
+```
+
+Подождите, пока строки перестанут бежать и появится «Successfully installed …».
+На этом установка закончена — повторять её больше не нужно.
+
+---
+
+## 5. Как запускать
+
+Каждый раз: открыть командную строку (`Win + R` → `cmd`), перейти в папку проекта
+(шаг 3 выше) и ввести одну из команд.
+
+**Вариант А — основной: расчёт риск-профиля.**
+
+```
+py excel_replica_engine.py
+```
+
+Программа читает книгу (~1 минута), прогоняет по 1000 сценариев Монте-Карло на
+каждую компанию и печатает риск-профиль двумя таблицами (КОС и КСЖ): по каждой
+компании — Stochastic PD, итоговая вероятность возникновения риска (с учётом
+кредитного рейтинга) и ожидаемый убыток; по каждому сектору — суммарный ожидаемый
+убыток, резерв гарантирования и профицит/дефицит. Всё это сохраняется в файл
+**`риск_профиль.csv`**, который открывается в Excel.
+
+**Вариант Б — проверка против Excel (валидация):**
+
+```
+py excel_replica_engine.py --validate
+```
+
+Режим контроля качества: программа пересчитывает все 27 моделей на тех же
+случайных числах, что сохранены в книге, и печатает сравнение — вероятность из
+Excel, вероятность из Python и расхождение по каждой компании. В конце — строка
+вида **«27/27 моделей совпадают с Excel точно»**. Отчёт — `validation_report.csv`.
+Запускать стоит после любого изменения книги — так вы убеждаетесь, что программа
+и Excel считают одно и то же.
+
+**Вариант В — свежая симуляция (новые случайные числа, больше итераций):**
+
+```
+py excel_replica_engine.py --fresh 10000 --seed 42
+```
+
+Дополнительный прогон: 10 000 сценариев на компанию вместо 1000, с независимыми
+случайными числами. Результат — в `fresh_simulation.csv`.
+Число `--seed 42` — «зерно» генератора случайных чисел: одинаковый seed даёт
+одинаковый результат при повторном запуске (воспроизводимость). Число 42 можно
+заменить любым другим — получится другая случайная выборка.
+
+**Если Excel-книга получила новое имя** (например, за следующий квартал):
+
+```
+py excel_replica_engine.py --workbook "Модель макростресс-тестирования 01.04.2026.xlsm"
+```
+
+---
+
+## 6. Как читать результаты
+
+**`риск_профиль.csv`** — главный файл с цифрами. Колонки: сектор (КОС/КСЖ),
+компания (краткое и полное наименование), рейтинг, `Stochastic PD, %` (чистый
+результат модели), `PD по рейтингу, %`, `Вероятность возникновения риска (итого), %`
+(после усреднения с рейтингом — именно эта колонка идёт в отчёт), резерв
+гарантированных классов и `Ожидаемый убыток, тыс. тг` (= итоговая вероятность ×
+резерв гарантированных классов).
+
+**`validation_report.csv`** — по каждой модели: PD из Excel, PD из Python,
+расхождение в процентных пунктах, и максимальные отклонения по промежуточным
+этапам (средние, матрица Холецкого, сценарии). Все расхождения должны быть
+порядка 10⁻¹³ и меньше — это «ноль» компьютерной арифметики.
+
+**`fresh_simulation.csv`** — PD по каждой компании на свежих случайных числах.
+Значения обычно **на 0.3–2 п.п. ниже** значений Excel — это нормально и ожидаемо
+(см. раздел 8, пункт 4).
+
+CSV-файлы открываются в Excel двойным щелчком (разделитель — точка с запятой,
+кодировка настроена так, что русский текст отображается корректно).
+
+---
+
+## 7. Квартальное обновление — порядок действий
+
+1. Обновите Excel-книгу как обычно (новые квартальные данные компаний и макропоказатели).
+2. Закройте книгу в Excel.
+3. Запустите `py excel_replica_engine.py --workbook "имя нового файла.xlsm"`.
+4. Готовый риск-профиль за новый квартал — в файле `риск_профиль.csv`.
+5. (Рекомендуется) Запустите ту же команду с `--validate` и убедитесь, что все
+   модели по-прежнему совпадают с Excel.
+
+Программа сама находит нужное окно данных по формулам листов, поэтому сдвиг
+кварталов в книге подхватывается автоматически — править код не нужно.
+
+---
+
+## 8. Известные особенности Excel-книги (важно знать)
+
+Автоматическая сверка выявила в книге четыре особенности. **Ни одна не влияет на
+итоговые вероятности** (они не затрагивают НМП/НВЛА), но о них нужно знать:
+
+1. **StochasticEurasiaLife!O2** ссылается на стандартное отклонение индекса KASE
+   вместо среднего (AG5 вместо AF5) — ошибка копирования формулы.
+2. **У BCC Life** средние темпы роста премий, активов и резервов жёстко заданы
+   равными 1 вместо формул — недокументированная ручная правка (у компании короткая
+   история, и статистика по ней вырожденная).
+3. **На листе Basel** вставленный блок сценариев не пересчитывался после обновления
+   данных НВЛА — типичный риск процесса «макрос + вставка значениями».
+4. **23 из 27 листов используют один и тот же скопированный блок случайных чисел** —
+   поэтому все PD в книге несут шум одной и той же выборки. Свежая симуляция с
+   независимыми числами (`--fresh 10000`) даёт систематически более низкие PD —
+   это не ошибка, а устранение смещения одной выборки.
+
+---
+
+## 9. Частые проблемы
+
+| Симптом | Причина и решение |
+|---|---|
+| `"py" не является внутренней или внешней командой` | Python не установлен или не была поставлена галочка «Add Python to PATH». Переустановите Python с галочкой. Также попробуйте команду `python` вместо `py` |
+| `ModuleNotFoundError: No module named 'openpyxl'` (или numpy/pandas/scipy) | Библиотеки не установлены — выполните шаг 4 раздела «Установка» |
+| `File not found` / `Файл не найден` | Команда запущена не из папки проекта (см. шаг 3 — `cd`), либо имя книги изменилось — укажите его через `--workbook "…"` |
+| Программа падает при чтении книги | Закройте Excel-книгу перед запуском |
+| Русские буквы в окне отображаются «кракозябрами» | На результат не влияет; итоговые файлы CSV читаются корректно. При желании выполните перед запуском команду `chcp 65001` |
+| Валидация показала расхождение больше нуля (не 10⁻¹³, а заметное) | В книге изменили методологию (формулы) — свяжитесь с сопровождающим проекта, движок нужно привести в соответствие |
+
+---
+
+## 10. Сопровождение
+
+Автор и сопровождающий: *Аружан Амирбаева* (замените на актуальные контакты отдела).
+
+При изменении **методологии** в Excel-книге (формулы классификации, состав переменных,
+окно данных) Python-движок нужно обновить и заново прогнать валидацию — критерий
+приёмки прежний: совпадение всех моделей с Excel на общих случайных числах.
